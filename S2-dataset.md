@@ -27,7 +27,7 @@ facets/<name>.jsonl         one file per facet
 | `library` | `root` (module prefix), `package` (the root package's Lake name, as in S1), `repo` (`owner/name`), `commit`, `dirty` (uncommitted changes when extracted), `unavailable` (the library's modules that were not extracted because they do not build at `commit`, with every module importing them; sorted, possibly empty) |
 | `toolchain` | the project's `lean-toolchain` |
 | `lean` | the Lean the producer ran on: `version`, `githash` |
-| `hasher` | see S1: `meaning` (the rule, `ltb-meaning/1`), `local` (`ltb-local/3`) and `content` (`ltb-content/1`) |
+| `hasher` | see S1: `meaning` (the rule, `ltb-meaning/2`), `local` (`ltb-local/4`), `defaults` (`ltb-defaults/1`) and `content` (`ltb-content/1`) |
 | `counts` | `nodes`, `project`, `upstream` |
 | `edges` | one entry per edge file: `name` (the notion), `file`, `format` (`i32le-pairs`), `count`, `description` |
 | `facets` | one entry per facet file: `name`, `file`, `schema` (`<facet>/<version>`), `count`, `description` |
@@ -62,7 +62,7 @@ One JSON object per line, one line per **node**, in id order:
 | `scope` | `project` (declared in the project) or `upstream` |
 | `kind` | `theorem`, `definition`, `instance`, `class`, `structure`, `inductive`, `axiom`, `opaque` |
 | `isProp` | whether the declaration is a proof (its type is a proposition) |
-| `hashes` | `meaning`, `local`, `content`: see S1 |
+| `hashes` | `meaning`, `local`, `defaults`, `content`: see S1 |
 
 **Nodes** are the project's own declarations (written by a person, private ones included; not the
 constructors, recursors, projections, matchers and other helpers the compiler generates) and the
@@ -128,7 +128,7 @@ commit; that tool adds its entry to `meta.json`.
 | `signature` | `signature/1` | `text`: the node's signature as Lean prints it (`name (x : α) … : β`), for every node; optionally `refs`, as in `statement` (the declaration's own name left out) |
 | `source` | `source/1` | `path` (relative to the project root), `start` and `end` as `[line, column]` (lines from 1, columns in UTF-16 code units from 0), `keyword` (as written: `theorem`, `lemma`, `def`, `abbrev`, `instance`, `structure`, `class`, `class inductive`, …) |
 | `axioms` | `axioms/1` | `axioms` (names, sorted), `sorry` (whether `sorryAx` is among them) |
-| `statement` | `statement/1` | the statement taken apart: `binders`, each with `name` (empty for one the source cannot name, such as an anonymous instance), `type`, `role` (`type`, `variable`, `hypothesis` or `instance`) and `explicit`; `conclusion` (what the type states under the binders); for a definition that is not a proof, `value` (its body, the binders in place); for a structure or class, `fields` (`name`, `type`); for another inductive type, `constructors` (`name`, `type`). Project nodes, and with an upstream closure the upstream nodes it reached that are not proofs. All text is Lean's pretty-printing from inside the declaration's namespace; `⋯` marks what a bounded printer cut. Optionally, each text `t` comes with `tRefs` (`typeRefs`, `conclusionRefs`, `valueRefs`): `[start, stop, constant]` for each identifier, operator or notation in it that stands for a constant, positions in Unicode code points, innermost spans only; each binder names the `head` constant of its type, and `conclusionHead` that of the conclusion |
+| `statement` | `statement/1` | the statement taken apart: `binders`, each with `name` (empty for one the source cannot name, such as an anonymous instance), `type`, `default` when it has one (as the source writes it after `:=`: a value, or `by` and a tactic; `type` is then the type without it), `role` (`type`, `variable`, `hypothesis` or `instance`) and `explicit`; `conclusion` (what the type states under the binders); for a definition that is not a proof, `value` (its body, the binders in place); for a structure or class, `fields` (`name`, `type`, and `default` as for a binder); for another inductive type, `constructors` (`name`, `type`). Project nodes, and with an upstream closure the upstream nodes it reached that are not proofs. All text is Lean's pretty-printing from inside the declaration's namespace; `⋯` marks what a bounded printer cut. Optionally, each text `t` comes with `tRefs` (`typeRefs`, `conclusionRefs`, `valueRefs`): `[start, stop, constant]` for each identifier, operator or notation in it that stands for a constant, positions in Unicode code points, innermost spans only; each binder names the `head` constant of its type, and `conclusionHead` that of the conclusion |
 | `check.kernel.<notion>` | `check.kernel/1` | the kernel check of the dataset's closures along `<notion>` (`meaning` or `term`), by `trust-extract check`: `kernel` is `ok`, `missing` (with `missing`: the constants Lean's kernel needed to check the declaration that its closure lacks), `error` (with `error`, the kernel's message) or `skipped`; `unlisted`: what the declaration mentions, through helpers, that its closure lacks. Project nodes |
 | `annotation.<attr>` | `annotation/2` | `entries`: for each application of the attribute `<attr>` to the declaration, in order, the JSON payload it recorded in the TrustAnnotations extension (`annotation/1` had one `payload`, which lost repeated applications) |
 | `attributes` | `attributes/1` | `attributes`: the attributes the declaration is written with in its source, `[{name, args}]` (`args` the text after the name). Read from the sources, not the compiled library (the extractor's `scripts/attributes.py`); attributes added later with an `attribute [...]` command are not seen. Project nodes |
@@ -171,6 +171,10 @@ dataset is no longer a function of one commit, which `meta.merged` says.
 
 Adding a facet or an edge notion does not change `spec`. Changing the meaning of an existing field,
 facet schema or notion does.
+
+With S1 version 3 (December 2026), `ltb-dataset/2` datasets name the hashers `ltb-meaning/2` and
+`ltb-local/4`, and carry the defaults hash (`hashes.defaults`, `hasher.defaults`). The fields are
+the same; their values are not comparable with those of earlier datasets, as the hasher names say.
 
 `ltb-dataset/2` (September 2026) changed from `ltb-dataset/1`:
 * the content hash is the rule's (`ltb-content/1`, S1 version 2) instead of semantic_hash's;

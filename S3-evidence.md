@@ -36,7 +36,7 @@ Records are never rewritten, so what a record says must stay readable as the spe
 | `schema` | yes | `"ltb-evidence/2"` |
 | `kind` | yes | `review`, `comment`, `status`, `test`, `challenge` or `named` |
 | `id` | yes | the first 16 hex digits of the SHA-256 of the record's canonical form (below) |
-| `subject` | `review`, `test`, `challenge`, `named`; optional for `comment` | the S1 key of the declaration the record is about (`name`, `module`, `package`, `commit`, `toolchain`, `hasher`, `hashes.meaning`, `hashes.local`), and `aspect`: what of it the record is about, `definition` (what it is), `statement` (what it states) or `instance` |
+| `subject` | `review`, `test`, `challenge`, `named`; optional for `comment` | the S1 key of the declaration the record is about (`name`, `module`, `package`, `commit`, `toolchain`, `hasher`, `hashes.meaning`, `hashes.local`, and `hashes.defaults` when the dataset has one), and `aspect`: what of it the record is about, `definition` (what it is), `statement` (what it states) or `instance` |
 | `text` | per kind | the record's words, in Markdown: a review's reasons, a comment, a status's note, what a test checks, a challenge's property, what a named result is |
 | `by` | yes | who made it (below) |
 | `at` | yes | when, RFC 3339 in UTC |
@@ -183,6 +183,11 @@ Against a dataset of the current code, a record whose subject has key `k` is:
 | `orphaned` | otherwise |
 
 A record **applies** to the current code when it is `current` or `renamed`.
+
+**A default changed.** Whatever its status, a record notes that a default changed when its key has a
+defaults hash (`k.hashes.defaults`) and the node it is compared with (named `k.name`, or the one it
+was renamed to) has another, by the same `hasher.defaults`: a tactic that fills one of the
+declaration's data arguments changed (S1). The meaning did not, so the status does not move.
 
 ## Threads (informative)
 

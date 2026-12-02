@@ -1,4 +1,4 @@
-# S1: the declaration key (version 2)
+# S1: the declaration key (version 3)
 
 A **declaration key** identifies a Lean declaration *as it was at some point*, so that a judgement
 about it can later be checked against the declaration as it is now. Every evidence record (S3)
@@ -13,17 +13,18 @@ carries the key of its subject; every dataset (S2) carries the key of each of it
 | `package` | string | the Lake package of that module, by the name its lakefile declares, whether it is the project or a dependency (`mathlib` for Mathlib, in Mathlib's own dataset too); `lean4` for the toolchain |
 | `commit` | string | the commit of the project the key was taken at |
 | `toolchain` | string | the Lean toolchain of that commit, e.g. `leanprover/lean4:v4.34.0-rc2` |
-| `hasher` | object | how the hashes were computed: `meaning` (the rule, `ltb-meaning/1`), `local` (`ltb-local/3`), and in a dataset `content` (`ltb-content/1`). Each name is its version |
+| `hasher` | object | how the hashes were computed: `meaning` (the rule, `ltb-meaning/2`), `local` (`ltb-local/4`), `defaults` (`ltb-defaults/1`), and in a dataset `content` (`ltb-content/1`). Each name is its version |
 | `hashes.meaning` | 16 hex digits | the rule's **meaning** hash (below) |
 | `hashes.local` | 16 hex digits | the rule's **local** hash (below) |
+| `hashes.defaults` | 16 hex digits | the rule's **defaults** hash (below): which tactics fill the declaration's data arguments |
 | `hashes.content` | 16 hex digits | in a dataset: the rule's **content** hash (below), proofs included |
 
 In a dataset, `commit`, `toolchain` and `hasher` are recorded once, in `meta.json`. An evidence
 record (S3) leaves the content hash out: it decides nothing about the record.
 
-## The three hashes
+## The hashes
 
-The meaning and local hashes follow a **rule**, `ltb-meaning/1`, which also draws the `meaning`
+The meaning, local and defaults hashes follow a **rule**, `ltb-meaning/2`, which also draws the `meaning`
 graph of S2: MeaningGraph's `MeaningGraph.Hash`. The graph and the hashes come from one walk, so they
 agree by construction. The rule:
 
@@ -31,6 +32,10 @@ agree by construction. The rule:
   argument whose expected type (read off the type of the function applied) is a proposition, and a
   let-bound value whose type is one, is replaced by a marker. A declaration whose type is a
   proposition means its statement.
+* **Tactic defaults are erased.** `autoParam T tac` is `T`: the tactic `tac` only tells elaboration
+  how to fill an argument left out (`(μ : Measure α := by volume_tac)`, or a structure field with a
+  default proof), and `autoParam T tac` reduces to `T`. A default *value*, `optParam T v`, is kept:
+  `v` is a term of the library.
 * **Content.** A definition's content is its type and its erased value; a theorem's, an axiom's
   and an opaque constant's is its type; an inductive type is taken with its mutual block and their
   constructors (the recursors follow from them). A constructor or recursor stands for its block.
@@ -46,7 +51,7 @@ nor those of the constants it refers to, nor binder names, binder kinds, metadat
 universe parameters. So it identifies a declaration across renames, and a proof change anywhere
 never changes it.
 
-**local** (`ltb-local/3`) is a hash of the same content with references to other declarations, and
+**local** (`ltb-local/4`) is a hash of the same content with references to other declarations, and
 to the helpers they own, by *name*; the helpers the declaration owns (`foo.match_1`, …) and helpers
 nobody owns are looked through. A helper's owner is the longest prefix of its name that names a
 declaration (for a private helper, a private declaration of its module first). It changes when the declaration itself is rewritten, and not when
@@ -61,7 +66,15 @@ and every reference to a constant is replaced by that constant's content hash. I
 proofs: it changes when a proof anywhere in the declaration's closure changes, which the meaning hash
 never does, and it leaves names out as the meaning hash does. MeaningGraph's `MeaningGraph.Hash`
 computes it, in a second walk that keeps proofs, whose edges are S2's `term` graph: the content hash
-follows the `term` graph as the meaning hash follows the `meaning` graph.
+follows the `term` graph as the meaning hash follows the `meaning` graph. It keeps tactic defaults:
+they are part of what the kernel checked.
+
+**defaults** (`ltb-defaults/1`) is a hash of the tactics that fill the declaration's data arguments:
+the `autoParam T tac` of its type (and of its constructors' types, for an inductive type) whose `T`
+is not a proposition, each with its position, `tac` hashed with the names it uses (a tactic is
+stored as a `Syntax` term, without source positions). A declaration without such a default has the
+hash of the empty list. The meaning hash erases these tactics, so a changed default does not change
+it; the defaults hash lets a record note that it changed (S3).
 
 ## How keys are compared
 
@@ -74,6 +87,9 @@ A record keyed at one commit is compared with a dataset of another (see S3, *Sta
 * name gone, exactly one declaration with the same meaning hash (or, when several have it, exactly
   one of the same aspect, S3): the record follows it (**renamed**).
 
+Whatever the status, when the key's defaults hash differs from the declaration's, by the same
+`hasher.defaults`, a **default changed**: a note on the status, not a status of its own.
+
 Hashes are comparable only when computed by the same hasher: the same `hasher.meaning` and the same
 `hasher.local`. A consumer must treat keys from different hashers as incomparable, and a producer
 changing either must change its name: a change to the rule, or to how it is computed, that moves any
@@ -82,7 +98,7 @@ hash is a new name.
 The content hash does not decide a record's status. It tells, between two datasets, a declaration
 whose meaning is unchanged but a proof in its `term` closure changed from one where nothing changed. Two
 content hashes are comparable only when their `hasher.content` names agree; a change to what the
-content walk hashes is a new content hasher name.
+content walk hashes is a new content hasher name. The same holds for `hasher.defaults`.
 
 Because the hashes follow the `meaning` graph, a record that is stale underneath has something in
 its `meaning` closure whose meaning changed, and the closure's members whose local hash changed are
@@ -90,6 +106,11 @@ the declarations to blame.
 
 How the statuses fared on a real library, and why this rule replaced semantic_hash's hashes
 (version 0), is measured in the design notes (`meaning-hash.md` §8, and `dependency-testing.md` §9).
+
+**Version 3** (December 2026) erases tactic defaults (`ltb-meaning/2`, `ltb-local/4`) and adds the
+defaults hash. Under version 2 a field's tactic was a dependency, and with it Lean's `Syntax` and
+`String`: when Lean rewrote `List.utf8Encode`, 97% of LeanMachineLearning went stale underneath
+(`meaning-hash.md` §11). Keys of version 2 are incomparable with those of version 3.
 
 ## Known limits
 
@@ -102,6 +123,10 @@ How the statuses fared on a real library, and why this rule replaced semantic_ha
   of the statement with implicit and instance arguments erased: a change of the local hash alone
   would then read as stale underneath.
 
+* The defaults hash sees a tactic's text, not what it does: when `volume_tac` is redefined, a
+  default written `by volume_tac` keeps its hash. The declarations that use the default see the
+  change, since their elaborated terms contain the value the tactic produced. A tactic default that
+  fills a proof is in no hash but the content hash.
 * The content hash can depend on how an extraction was split (S2): a proof that rests on an
   auxiliary lemma Lean generated separately in several modules (`congr_simp`, equation lemmas) is
   hashed with whichever copy the environment holds. On Tau Ceti at 8befae0, 287 content hashes out

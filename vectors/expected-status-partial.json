@@ -1,64 +1,81 @@
 {
- "88dbc5bbb2e3bc7c": {
+ "3615192b27e818bf": {
   "subject": "Fixture.triple",
   "status": "current",
   "now": "Fixture.triple",
-  "changed": []
+  "changed": [],
+  "defaultsChanged": false
  },
- "7602ae14c819540b": {
+ "67dac487743e2bb8": {
   "subject": "Fixture.triple_pos",
   "status": "current",
   "now": "Fixture.triple_pos",
-  "changed": []
+  "changed": [],
+  "defaultsChanged": false
  },
- "c6f47ae71b91655d": {
+ "1fc83830a9b634f8": {
   "subject": "Fixture.triple_two",
   "status": "current",
   "now": "Fixture.triple_two",
-  "changed": []
+  "changed": [],
+  "defaultsChanged": false
  },
- "3fa9ac411362d576": {
+ "e25f8ab21716a541": {
   "subject": "Fixture.triple_comm",
   "status": "current",
   "now": "Fixture.triple_comm",
-  "changed": []
+  "changed": [],
+  "defaultsChanged": false
  },
- "b0393c0735254910": {
+ "d6838ded6fc00300": {
   "subject": "Fixture.double_zero",
   "status": "stale-underneath",
   "now": "Fixture.double_zero",
   "changed": [
    "Fixture.double"
-  ]
+  ],
+  "defaultsChanged": false
  },
- "144eb29e6fb51191": {
+ "a5e073a57a9a3383": {
   "subject": "Fixture.double_triple",
   "status": "unavailable",
   "now": null,
-  "changed": []
+  "changed": [],
+  "defaultsChanged": false
  },
- "9fa8e94232cb784f": {
+ "13f0a6b44498b827": {
   "subject": "Fixture.double",
   "status": "stale",
   "now": "Fixture.double",
-  "changed": []
+  "changed": [],
+  "defaultsChanged": false
  },
- "8f23ba9877f44ecf": {
+ "71e59250512ee154": {
   "subject": "Fixture.triple_one",
   "status": "stale",
   "now": "Fixture.triple_one",
-  "changed": []
+  "changed": [],
+  "defaultsChanged": false
  },
- "97b039a822158d5b": {
+ "63ed52f7d4c71715": {
   "subject": "Fixture.triple_three",
   "status": "renamed",
   "now": "Fixture.triple_three'",
-  "changed": []
+  "changed": [],
+  "defaultsChanged": false
  },
- "fbae568519245883": {
+ "85c941ef344572f5": {
   "subject": "Fixture.one",
   "status": "current",
   "now": "Fixture.one",
-  "changed": []
+  "changed": [],
+  "defaultsChanged": false
+ },
+ "9aaefe5d6c47eee2": {
+  "subject": "Fixture.bump",
+  "status": "current",
+  "now": "Fixture.bump",
+  "changed": [],
+  "defaultsChanged": true
  }
 }

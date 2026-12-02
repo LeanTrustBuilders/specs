@@ -5,7 +5,7 @@ Every tool reads or writes these, so any tool can be replaced by another that fo
 
 | spec | version | what it defines |
 |---|---|---|
-| [S1: declaration key](S1-declaration-key.md) | 2 | how a declaration is identified *as it was at some point*: name at a commit and toolchain, and three hashes (meaning, local, content); the meaning and local hashes follow the rule that draws the `meaning` graph (`ltb-meaning/1`), and the content hash is the same walk with proofs kept (`ltb-content/1`) |
+| [S1: declaration key](S1-declaration-key.md) | 3 | how a declaration is identified *as it was at some point*: name at a commit and toolchain, and four hashes (meaning, local, defaults, content); the meaning, local and defaults hashes follow the rule that draws the `meaning` graph (`ltb-meaning/2`), and the content hash is the same walk with proofs kept (`ltb-content/1`) |
 | [S2: dataset](S2-dataset.md) | `ltb-dataset/2` | what a tool knows about a compiled project, as files: nodes, edges by notion of dependency, and facets |
 | [S3: evidence records](S3-evidence.md) | `ltb-evidence/2` | judgements and facts about declarations, never anonymous: reviews, problem reports and questions, the discussion and statuses about them, tests, named results; the rubrics that reviews and problems name axes of (`ltb-rubric/1` suggested); and the evidence stores that hold them (`ltb-evidence-store/1`, with a name each) |
 
@@ -33,10 +33,11 @@ JSON Schemas (draft 2020-12) for `meta.json`, the lines of `decls.jsonl`, and ev
 
 [`vectors/`](vectors/) holds:
 
-* `fixture-a/` and `fixture-b/`: two datasets written by the extractor (0.12.0) from a small project
+* `fixture-a/` and `fixture-b/`: two datasets written by the extractor (0.15.0) from a small project
   in two versions. Version B changes a definition (`double`), rewrites a statement (`triple_one`), changes
-  only a proof (`triple_two`), renames a binder (`triple_comm`), and renames a theorem
-  (`triple_three` to `triple_three'`);
+  only a proof (`triple_two`), renames a binder (`triple_comm`), renames a theorem
+  (`triple_three` to `triple_three'`), changes the tactic that fills a data argument (`bump`), and
+  changes a default proof (`Bounded`);
 * `fixture-b-partial/`: version B extracted as if the module `Fixture.Uses` did not build: it and
   the root module, which imports it, are listed in `library.unavailable`;
 * `fixture-b-closure/`: version B extracted with `--upstream-closure term`: the upstream

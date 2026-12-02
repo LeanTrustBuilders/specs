@@ -462,6 +462,10 @@
       "local": {
        "type": "string",
        "pattern": "^ltb-local/"
+      },
+      "defaults": {
+       "type": "string",
+       "pattern": "^ltb-defaults/"
       }
      }
     },
@@ -473,6 +477,10 @@
        "pattern": "^[0-9a-f]{16}$"
       },
       "local": {
+       "type": "string",
+       "pattern": "^[0-9a-f]{16}$"
+      },
+      "defaults": {
        "type": "string",
        "pattern": "^[0-9a-f]{16}$"
       }

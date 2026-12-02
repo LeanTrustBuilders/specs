@@ -42,8 +42,8 @@ for ds, spec in (("fixture-a", "ltb-dataset/2"), ("fixture-b", "ltb-dataset/2"),
             if decls[s]["scope"] != "project":
                 errors.append(f"{ds}: edge from upstream node {decls[s]['name']}")
                 break
-    if set(meta["hasher"]) != {"meaning", "local", "content"}:
-        errors.append(f"{ds}: hasher is not {{meaning, local, content}}")
+    if set(meta["hasher"]) != {"meaning", "local", "defaults", "content"}:
+        errors.append(f"{ds}: hasher is not {{meaning, local, defaults, content}}")
     # S2: at most one line per declaration; lines about nodes first, in node order, then the others
     # by name
     ids = {d["name"]: d["id"] for d in decls}
@@ -97,7 +97,8 @@ else:
             s = classify(r["subject"], now, old=A)
             want = expected[r["id"]]
             got = {"subject": r["subject"]["name"], "status": s.state,
-                   "now": s.decl.name if s.decl else None, "changed": s.changed}
+                   "now": s.decl.name if s.decl else None, "changed": s.changed,
+                   "defaultsChanged": s.defaults_changed}
             if got != want:
                 errors.append(f"{ds}, record {r['id']}: expected {want}, got {got}")
 

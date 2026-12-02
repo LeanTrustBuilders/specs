@@ -72,6 +72,9 @@
         },
         "local": {
           "$ref": "#/$defs/hex16"
+        },
+        "defaults": {
+          "$ref": "#/$defs/hex16"
         }
       }
     }
