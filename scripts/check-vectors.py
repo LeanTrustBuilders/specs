@@ -18,7 +18,8 @@ def lines(path: Path) -> list[str]:
     return [l for l in path.read_text(encoding="utf-8").split("\n") if l.strip()]
 
 for ds, spec in (("fixture-a", "ltb-dataset/2"), ("fixture-b", "ltb-dataset/2"),
-                 ("fixture-b-partial", "ltb-dataset/2"), ("fixture-b-closure", "ltb-dataset/2")):
+                 ("fixture-b-partial", "ltb-dataset/2"), ("fixture-b-closure", "ltb-dataset/2"),
+                 ("fixture-bridges", "ltb-dataset/2")):
     meta = json.loads((V / ds / "meta.json").read_text())
     if meta.get("spec") != spec:
         errors.append(f"{ds}: spec")
@@ -63,7 +64,7 @@ except ImportError:
     print("jsonschema not installed: skipping the schema check")
 else:
     schema = lambda name: json.loads((root / "schemas" / name).read_text())
-    for ds in ("fixture-a", "fixture-b", "fixture-b-partial", "fixture-b-closure"):
+    for ds in ("fixture-a", "fixture-b", "fixture-b-partial", "fixture-b-closure", "fixture-bridges"):
         for e in jsonschema.Draft202012Validator(schema("dataset-meta.schema.json")).iter_errors(
                 json.loads((V / ds / "meta.json").read_text())):
             errors.append(f"{ds}/meta.json: {e.message}")
@@ -78,6 +79,7 @@ else:
 
 try:
     from evidence_core import Dataset, classify
+    from evidence_core import bridges as br
     from evidence_core import records as rec
 except ImportError:
     print("evidence_core not installed: skipping the status check")
@@ -92,7 +94,7 @@ else:
         now = Dataset.load(V / ds)
         expected = json.loads((V / file).read_text())
         for r in records:
-            if r["kind"] == "status":
+            if r["kind"] in ("status", "carry"):
                 continue
             s = classify(r["subject"], now, old=A)
             want = expected[r["id"]]
@@ -101,6 +103,16 @@ else:
                    "defaultsChanged": s.defaults_changed}
             if got != want:
                 errors.append(f"{ds}, record {r['id']}: expected {want}, got {got}")
+
+    # Carries against the bridges dataset: one valid, one citing `double`'s bridge for `triple`.
+    bridges = Dataset.load(V / "fixture-bridges")
+    expected = json.loads((V / "expected-carries.json").read_text())
+    by_id = {r["id"]: r for r in records}
+    for r in records:
+        if r["kind"] == "carry":
+            valid = not br.verify_carry(r, by_id[r["target"]]["subject"], bridges)
+            if expected[r["id"]] != {"target": r["target"], "valid": valid}:
+                errors.append(f"carry {r['id']}: expected {expected[r['id']]}, got valid={valid}")
 
 for e in errors:
     print(f"FAIL: {e}")

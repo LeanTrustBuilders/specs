@@ -34,9 +34,9 @@ Records are never rewritten, so what a record says must stay readable as the spe
 | field | required | meaning |
 |---|---|---|
 | `schema` | yes | `"ltb-evidence/2"` |
-| `kind` | yes | `review`, `comment`, `status`, `test`, `challenge` or `named` |
+| `kind` | yes | `review`, `comment`, `status`, `test`, `challenge`, `named` or `carry` |
 | `id` | yes | the first 16 hex digits of the SHA-256 of the record's canonical form (below) |
-| `subject` | `review`, `test`, `challenge`, `named`; optional for `comment` | the S1 key of the declaration the record is about (`name`, `module`, `package`, `commit`, `toolchain`, `hasher`, `hashes.meaning`, `hashes.local`, and `hashes.defaults` when the dataset has one), and `aspect`: what of it the record is about, `definition` (what it is), `statement` (what it states) or `instance` |
+| `subject` | `review`, `test`, `challenge`, `named`, `carry`; optional for `comment` | the S1 key of the declaration the record is about (`name`, `module`, `package`, `commit`, `toolchain`, `hasher`, `hashes.meaning`, `hashes.local`, and `hashes.defaults` when the dataset has one), and `aspect`: what of it the record is about, `definition` (what it is), `statement` (what it states) or `instance` |
 | `text` | per kind | the record's words, in Markdown: a review's reasons, a comment, a status's note, what a test checks, a challenge's property, what a named result is |
 | `by` | yes | who made it (below) |
 | `at` | yes | when, RFC 3339 in UTC |
@@ -50,8 +50,8 @@ Records are never rewritten, so what a record says must stay readable as the spe
 
 | field | required | meaning |
 |---|---|---|
-| `kind` | yes | `person` or `agent` (an AI agent) |
-| `identity` | for a person; for an agent that acted through GitHub | `{"kind": "github", "id": "<login>"}`: the account that wrote the issue, comment or pull request the record came from. For an agent, that is the account it acted through: its operator's, or its own bot account |
+| `kind` | yes | `person`, `agent` (an AI agent) or `bot` (a program acting through its own account, such as a GitHub App; it makes carries only) |
+| `identity` | for a person and a bot; for an agent that acted through GitHub | `{"kind": "github", "id": "<login>"}`: the account that wrote the issue, comment or pull request the record came from. For an agent, that is the account it acted through: its operator's, or its own bot account |
 | `agent` | for an agent | `{tool, model, session}`: what produced it, e.g. `{"tool": "Claude Code", "model": "claude-opus-5-5"}`; `tool` is required |
 | `involvement` | no | `author` (of the declaration), `contributor` (to the library), `outsider`, or `unknown` (the default) |
 
@@ -138,6 +138,34 @@ naming comes from: `{text, url}`): the subject is a named result or notable defi
 first in a library whose other declarations are mostly API and steps of proofs. It can be withdrawn
 by its author.
 
+### `carry`
+
+A **carry** gives an earlier record a key at a newer version, where the declaration it is about was
+rewritten underneath but means the same, as a theorem shows: a **bridge**, which states that the old
+version equals the new one (TrustAnnotations' `@[bridge]`).
+
+| field | required | meaning |
+|---|---|---|
+| `target` | yes | the record carried: not a comment, status or carry |
+| `subject` | yes | the record's new key: the S1 key of the declaration at the newer version |
+| `from` | no | the key carried, `{commit, hashes}`: the record's, or its latest earlier carry's |
+| `relation` | yes | what the bridge states of the old version and the new: `defeq`, `eq`, `iff` (of two statements), `on-domain` (equal on the declaration's domain) or `up-to` (equal up to the relation it is annotated with) |
+| `via` | yes | the bridge: `{repo, commit, theorem}`, a theorem of a bridges repository at a commit |
+
+A carry is **valid** when, in the S2 dataset of `via.repo` at `via.commit`:
+
+* `via.theorem` is a node with no `sorry` and no axiom beyond `propext`, `Classical.choice` and
+  `Quot.sound` (facet `axioms`), and it is a bridge (facet `annotation.bridge`) for a goal (facet
+  `annotation.bridge_goal`) whose `of` is the name of the key carried, whose `oldHash` is its meaning
+  hash and whose `relation` is the carry's;
+* the goal's old copy (`old`) is a node with that meaning hash: it is the old version itself, since
+  equal meaning hashes mean the same declaration (S1);
+* the node named `subject.name` has meaning hash `subject.hashes.meaning`.
+
+Anyone can check a carry from that dataset alone. A record's **latest carry** (by `at`, then `id`) is
+the one that counts; a carry from a key that is itself carried builds a chain across several
+versions.
+
 ## Rubrics
 
 A **rubric** is a list of **axes**: the ways a declaration can fail to mean what it should, which a
@@ -184,6 +212,10 @@ Against a dataset of the current code, a record whose subject has key `k` is:
 
 A record **applies** to the current code when it is `current` or `renamed`.
 
+**A carried record** has the status of its latest carry's `subject` instead of its own: a review
+carried to the current version is `current`. A view says that it was carried, by which bridge, and
+with which relation.
+
 **A default changed.** Whatever its status, a record notes that a default changed when its key has a
 defaults hash (`k.hashes.defaults`) and the node it is compared with (named `k.name`, or the one it
 was renamed to) has another, by the same `hasher.defaults`: a tactic that fills one of the
@@ -214,7 +246,9 @@ the records are about, or another one.
   that checked it says and `problem` names a problem on it, and `imports`: the stores whose records
   a view of this one shows beside its own (below), each `{repo, path, ref}`, `repo` as `owner/name`,
   `path` the store's directory (default `evidence`) and `ref` a branch, tag or commit (default the
-  repository's default branch).
+  repository's default branch); `bridges`, the bridges repositories its carries may cite, each
+  `{repo, datasets}` with `datasets` as above, and `carrier`, the identity that makes its carries
+  (`{"kind": "github", "id": "<login>"}`, a bot's account).
 * **Records** are the lines of every `*.jsonl` file under `evidence/`.
   The store is the set of them, by `id`: the same record may appear twice; two different records with
   one `id` are an error.
@@ -236,6 +270,9 @@ identity:
   the issue, comment, line or event.
 * **pull requests**: records added by a pull request must have the pull request's author as their
   identity.
+* **carries**: only the store's `carrier` adds carries, each valid against the dataset of a
+  repository the store's `bridges` lists. People and agents contribute bridges to those
+  repositories, not carries to stores.
 
 Who may set which status is the store's policy. The reference intake lets the author of a record
 withdraw it; the author of a problem or question, and the store's maintainers, set the other
@@ -256,7 +293,8 @@ view's dataset as any record is, with these rules:
   be `orphaned`, `unavailable` or `incomparable`) is left out, with the comments and statuses about
   it: it is about another library, or keyed by another hasher, not about a declaration removed here.
 * **Who sets a state.** A status counts for the record it targets only if it is held in the same
-  store as that record, or made by the identity that made the record. Each store's own policy
+  store as that record, or made by the identity that made the record. A carry counts only if it is
+  held in the same store as the record it carries. Each store's own policy
   decides who sets states on its records (above); another store cannot.
 * **One level.** A view reads the stores it imports, not the stores they import.
 * **Provenance.** The same record in several stores is one record (by `id`), and counts as the

@@ -36,7 +36,8 @@
     "status",
     "test",
     "challenge",
-    "named"
+    "named",
+    "carry"
    ]
   },
   "id": {
@@ -103,7 +104,8 @@
        "review",
        "test",
        "challenge",
-       "named"
+       "named",
+       "carry"
       ]
      }
     },
@@ -423,6 +425,81 @@
      "name"
     ]
    }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "carry"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "required": [
+     "target",
+     "subject",
+     "relation",
+     "via"
+    ],
+    "properties": {
+     "target": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+     },
+     "from": {
+      "type": "object",
+      "properties": {
+       "commit": {
+        "type": "string"
+       },
+       "hashes": {
+        "type": "object"
+       }
+      }
+     },
+     "relation": {
+      "enum": [
+       "defeq",
+       "eq",
+       "iff",
+       "on-domain",
+       "up-to"
+      ]
+     },
+     "via": {
+      "type": "object",
+      "required": [
+       "repo",
+       "commit",
+       "theorem"
+      ],
+      "properties": {
+       "repo": {
+        "type": "string",
+        "minLength": 1
+       },
+       "commit": {
+        "type": "string",
+        "minLength": 1
+       },
+       "theorem": {
+        "type": "string",
+        "minLength": 1
+       }
+      }
+     },
+     "by": {
+      "properties": {
+       "kind": {
+        "const": "bot"
+       }
+      }
+     }
+    }
+   }
   }
  ],
  "$defs": {
@@ -504,7 +581,8 @@
     "kind": {
      "enum": [
       "person",
-      "agent"
+      "agent",
+      "bot"
      ]
     },
     "identity": {
@@ -576,6 +654,20 @@
      "then": {
       "required": [
        "agent"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "kind": {
+        "const": "bot"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "identity"
       ]
      }
     }
