@@ -141,26 +141,36 @@ by its author.
 ### `carry`
 
 A **carry** gives an earlier record a key at a newer version, where the declaration it is about was
-rewritten underneath but means the same, as a theorem shows: a **bridge**, which states that the old
-version equals the new one (TrustAnnotations' `@[bridge]`).
+rewritten underneath but means the same, as theorems show: **bridges**, each stating that the old
+version of a rewritten declaration equals the new one (TrustAnnotations' `@[bridge]`).
 
 | field | required | meaning |
 |---|---|---|
 | `target` | yes | the record carried: not a comment, status or carry |
 | `subject` | yes | the record's new key: the S1 key of the declaration at the newer version |
 | `from` | no | the key carried, `{commit, hashes}`: the record's, or its latest earlier carry's |
-| `relation` | yes | what the bridge states of the old version and the new: `defeq`, `eq`, `iff` (of two statements), `on-domain` (equal on the declaration's domain) or `up-to` (equal up to the relation it is annotated with) |
-| `via` | yes | the bridge: `{repo, commit, theorem}`, a theorem of a bridges repository at a commit |
+| `relation` | yes | how the old version and the new are related: `defeq`, `eq`, `iff` (of two statements), `on-domain` (equal on the declaration's domain) or `up-to` (equal up to the relation it is annotated with) |
+| `via` | yes | where the bridges are, `{repo, commit}`, a bridges repository at a commit, and either `theorem`, the bridge of a goal on the record's declaration, or `bridges`, the bridges of the rewritten declarations it rests on |
 
-A carry is **valid** when, in the S2 dataset of `via.repo` at `via.commit`:
+A carry is **valid** when, in the S2 dataset of `via.repo` at `via.commit`, the node named
+`subject.name` has meaning hash `subject.hashes.meaning`, and:
 
-* `via.theorem` is a node with no `sorry` and no axiom beyond `propext`, `Classical.choice` and
+* **restored** (`via.bridges`), for a declaration written the same as the version carried but resting
+  on rewritten ones: the facet `bridge.restored` (S2) gives the declaration, with each rewritten
+  declaration that a bridge proves equal keeping its old hash, the meaning hash of the key carried; it
+  lists exactly the bridges of `via.bridges`; and `relation` is `defeq` when the facet says all of them
+  are definitionally equal, `eq` otherwise. The declaration then differs from the version carried
+  only at those declarations, all proved equal: with `defeq` the two versions are definitionally
+  equal; with `eq`, they are the same text over equal values, and mean the same (congruence:
+  everything built the same from equal objects is the same, as Lean's set-theoretic model sees it,
+  even where Lean itself cannot state the equation, as for a structure above the rewritten one);
+* **a goal on the declaration** (`via.theorem`), for a record about a rewritten declaration itself:
+  `via.theorem` is a node with no `sorry` and no axiom beyond `propext`, `Classical.choice` and
   `Quot.sound` (facet `axioms`), and it is a bridge (facet `annotation.bridge`) for a goal (facet
   `annotation.bridge_goal`) whose `of` is the name of the key carried, whose `oldHash` is its meaning
   hash and whose `relation` is the carry's;
-* the goal's old copy (`old`) is a node with that meaning hash: it is the old version itself, since
-  equal meaning hashes mean the same declaration (S1);
-* the node named `subject.name` has meaning hash `subject.hashes.meaning`.
+  and the goal's old copy (`old`) is a node with that meaning hash: it is the old version itself,
+  since equal meaning hashes mean the same declaration (S1).
 
 Anyone can check a carry from that dataset alone. A record's **latest carry** (by `at`, then `id`) is
 the one that counts; a carry from a key that is itself carried builds a chain across several

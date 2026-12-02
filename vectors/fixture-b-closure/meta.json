@@ -6,7 +6,7 @@
  "toolchain": "leanprover/lean4:v4.37.0-rc1",
  "spec": "ltb-dataset/2",
  "producer": {
-  "version": "0.16.0",
+  "version": "0.17.0",
   "name": "trust-extract"
  },
  "packages": [
@@ -24,7 +24,7 @@
   },
   {
    "url": "https://github.com/LeanTrustBuilders/annotations",
-   "rev": "ca6e6e729eb118a2928c554d4a9f1b979dc09018",
+   "rev": "c332694c4d19d1f2d251b2ea6d49676bc1ae525c",
    "requires": [
     "lean4"
    ],
