@@ -21,7 +21,7 @@ in particular `suite-design.md` (the suite), `reviews.md` (the review fields),
 | writes S2, following S1 | [extractor](https://github.com/LeanTrustBuilders/extractor) (`trust-extract`) |
 | reads S2 and S3; computes statuses, threads and coverage; reads and checks evidence stores | [evidence-core](https://github.com/LeanTrustBuilders/evidence-core) |
 | fills an evidence store from GitHub issues and comments, and checks changes to it | [evidence-store](https://github.com/LeanTrustBuilders/evidence-store) |
-| shows S2 and S3: a library's site, one claim's page with its reviews, trust's front end | [referee-site](https://github.com/LeanTrustBuilders/referee-site), [trust-web](https://github.com/LeanTrustBuilders/trust-web) |
+| shows S2 and S3: a library's site, one claim's page with its reviews | [referee-site](https://github.com/LeanTrustBuilders/referee-site) |
 | records annotations exported as S2 facets | [annotations](https://github.com/LeanTrustBuilders/annotations) (`TrustAnnotations`) |
 
 ## Schemas
