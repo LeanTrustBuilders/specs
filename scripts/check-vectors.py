@@ -19,7 +19,8 @@ def lines(path: Path) -> list[str]:
 
 for ds, spec in (("fixture-a", "ltb-dataset/2"), ("fixture-b", "ltb-dataset/2"),
                  ("fixture-b-partial", "ltb-dataset/2"), ("fixture-b-closure", "ltb-dataset/2"),
-                 ("fixture-bridges", "ltb-dataset/2"), ("fixture-restored", "ltb-dataset/2")):
+                 ("fixture-bridges", "ltb-dataset/2"), ("fixture-restored", "ltb-dataset/2"),
+                 ("fixture-a2", "ltb-dataset/2"), ("fixture-restored-structure", "ltb-dataset/2")):
     meta = json.loads((V / ds / "meta.json").read_text())
     if meta.get("spec") != spec:
         errors.append(f"{ds}: spec")
@@ -65,7 +66,7 @@ except ImportError:
 else:
     schema = lambda name: json.loads((root / "schemas" / name).read_text())
     for ds in ("fixture-a", "fixture-b", "fixture-b-partial", "fixture-b-closure", "fixture-bridges",
-               "fixture-restored"):
+               "fixture-restored", "fixture-a2", "fixture-restored-structure"):
         for e in jsonschema.Draft202012Validator(schema("dataset-meta.schema.json")).iter_errors(
                 json.loads((V / ds / "meta.json").read_text())):
             errors.append(f"{ds}/meta.json: {e.message}")
@@ -105,16 +106,18 @@ else:
             if got != want:
                 errors.append(f"{ds}, record {r['id']}: expected {want}, got {got}")
 
-    # Carries against the bridges datasets, both of test/fixture at C: by the bridge of a goal on the
-    # declaration (fixture-bridges: one valid, one citing `double`'s bridge for `triple`), and restored
-    # (fixture-restored: `double_triple` carried through `double`'s bridge).
+    # Carries against the bridges datasets at C: by the bridge of a goal on the declaration
+    # (fixture-bridges: one valid, one citing `double`'s bridge for `triple`), and restored
+    # (fixture-restored: `double_triple` carried through `double`'s bridge, `eq`; and of
+    # test/fixture-structure, fixture-restored-structure: `dblTwice` through `Doubler`'s, `up-to`).
     bridges = Dataset.load(V / "fixture-bridges")
-    restored = Dataset.load(V / "fixture-restored")
+    restored = {"test/fixture": Dataset.load(V / "fixture-restored"),
+                "test/fixture-structure": Dataset.load(V / "fixture-restored-structure")}
     expected = json.loads((V / "expected-carries.json").read_text())
     by_id = {r["id"]: r for r in records}
     for r in records:
         if r["kind"] == "carry":
-            ds = restored if "bridges" in r["via"] else bridges
+            ds = restored[r["via"]["repo"]] if "bridges" in r["via"] else bridges
             valid = not br.verify_carry(r, by_id[r["target"]]["subject"], ds)
             if expected[r["id"]] != {"target": r["target"], "valid": valid}:
                 errors.append(f"carry {r['id']}: expected {expected[r['id']]}, got valid={valid}")
