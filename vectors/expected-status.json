@@ -86,5 +86,26 @@
   "now": null,
   "changed": [],
   "defaultsChanged": false
+ },
+ "f79597c5fe671a1f": {
+  "subject": "Fixture.Char.useFar",
+  "status": "orphaned",
+  "now": null,
+  "changed": [],
+  "defaultsChanged": false
+ },
+ "d65d30d8572482fc": {
+  "subject": "Fixture.Char.useFourfold",
+  "status": "orphaned",
+  "now": null,
+  "changed": [],
+  "defaultsChanged": false
+ },
+ "27b2581a466d093c": {
+  "subject": "Fixture.Char.useLoop",
+  "status": "orphaned",
+  "now": null,
+  "changed": [],
+  "defaultsChanged": false
  }
 }

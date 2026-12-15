@@ -224,15 +224,20 @@
   },
   "$defs": {
     "hasher": {
-      "description": "each hasher's name (S1 version 3): the rule's meaning, local and defaults hashes, and its content hash",
+      "description": "each hasher's name (S1 version 3): the rule's meaning, local and defaults hashes, its content hash, and the property hash of characterizations",
       "type": "object",
       "required": [
         "meaning",
         "local",
         "defaults",
-        "content"
+        "content",
+        "property"
       ],
       "properties": {
+        "property": {
+          "type": "string",
+          "pattern": "^ltb-property/"
+        },
         "meaning": {
           "type": "string",
           "pattern": "^ltb-meaning/"

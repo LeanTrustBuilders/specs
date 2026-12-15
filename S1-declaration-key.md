@@ -13,7 +13,7 @@ carries the key of its subject; every dataset (S2) carries the key of each of it
 | `package` | string | the Lake package of that module, by the name its lakefile declares, whether it is the project or a dependency (`mathlib` for Mathlib, in Mathlib's own dataset too); `lean4` for the toolchain |
 | `commit` | string | the commit of the project the key was taken at |
 | `toolchain` | string | the Lean toolchain of that commit, e.g. `leanprover/lean4:v4.34.0-rc2` |
-| `hasher` | object | how the hashes were computed: `meaning` (the rule, `ltb-meaning/2`), `local` (`ltb-local/4`), `defaults` (`ltb-defaults/1`), and in a dataset `content` (`ltb-content/1`). Each name is its version |
+| `hasher` | object | how the hashes were computed: `meaning` (the rule, `ltb-meaning/2`), `local` (`ltb-local/4`), `defaults` (`ltb-defaults/1`), and in a dataset `content` (`ltb-content/1`) and `property` (`ltb-property/1`). Each name is its version |
 | `hashes.meaning` | 16 hex digits | the rule's **meaning** hash (below) |
 | `hashes.local` | 16 hex digits | the rule's **local** hash (below) |
 | `hashes.defaults` | 16 hex digits | the rule's **defaults** hash (below): which tactics fill the declaration's data arguments |
@@ -75,6 +75,14 @@ is not a proposition, each with its position, `tac` hashed with the names it use
 stored as a `Syntax` term, without source positions). A declaration without such a default has the
 hash of the empty list. The meaning hash erases these tactics, so a changed default does not change
 it; the defaults hash lets a record note that it changed (S3).
+
+**property** (`ltb-property/1`) is a hash of a *theorem about a definition*, not of a declaration's key: a
+dataset gives it for theorems that characterize a definition (S2, `characterization.property`). It is the
+meaning hash of the theorem's statement with a marker in the place of the definition, which the statement
+mentions once. There is none when anything else it mentions rests on the definition. For
+`∀ args x, x = d args ↔ P x args`, it identifies the property `P`, whatever `d`'s construction: when a
+definition is characterized in two versions with the same property hash, it is in both the one object
+with that property, and the two versions are equal, though their meaning hashes differ.
 
 ## How keys are compared
 

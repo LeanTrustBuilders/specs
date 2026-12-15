@@ -141,10 +141,14 @@ by its author.
 ### `carry`
 
 A **carry** gives an earlier record a key at a newer version, where the declaration it is about was
-rewritten underneath but means the same, as theorems show: **bridges**, each stating that the old
-version of a rewritten declaration equals the new one, or for a structure that the two correspond:
-the same data fields, in the same positions and of the same types, and equivalent `Prop` fields
-(TrustAnnotations' `@[bridge]`).
+rewritten underneath but means the same, as theorems show. They are of two kinds:
+
+* **bridges**, each stating that the old version of a rewritten declaration equals the new one, or for a
+  structure that the two correspond: the same data fields, in the same positions and of the same types,
+  and equivalent `Prop` fields (TrustAnnotations' `@[bridge]`);
+* **characterizations**, each stating that a definition is, for every choice of its arguments, the one
+  object with a property, and proved in both versions with the same property (TrustAnnotations'
+  `@[characterization]`; S2's `characterization.property`).
 
 | field | required | meaning |
 |---|---|---|
@@ -152,15 +156,16 @@ the same data fields, in the same positions and of the same types, and equivalen
 | `subject` | yes | the record's new key: the S1 key of the declaration at the newer version |
 | `from` | no | the key carried, `{commit, hashes}`: the record's, or its latest earlier carry's |
 | `relation` | yes | how the old version and the new are related: `defeq`, `eq`, `iff` (of two statements), `on-domain` (equal on the declaration's domain) or `up-to` (equal up to a relation: the one it is annotated with, or for a structure the correspondence its bridge proves) |
-| `via` | yes | where the bridges are, `{repo, commit}`, a bridges repository at a commit, and either `theorem`, the bridge of a goal on the record's declaration, or `bridges`, the bridges of the rewritten declarations it rests on |
+| `via` | yes | where the theorems are, `{repo, commit}`, a bridges repository at a commit, and either `theorem`, the bridge of a goal on the record's declaration, or `bridges` and `characterizations` (at least one, neither empty), those that certify the rewritten declarations it rests on |
 
 A carry is **valid** when, in the S2 dataset of `via.repo` at `via.commit`, the node named
 `subject.name` has meaning hash `subject.hashes.meaning`, and:
 
-* **restored** (`via.bridges`), for a declaration written the same as the version carried but resting
-  on rewritten ones: the facet `bridge.restored` (S2) gives the declaration, with each rewritten
-  declaration that a bridge proves equal or corresponding keeping its old hash, the meaning hash of
-  the key carried; it lists exactly the bridges of `via.bridges`; and `relation` is the facet's. The
+* **restored** (`via.bridges`, `via.characterizations`), for a declaration written the same as the
+  version carried but resting on rewritten ones, or itself a definition characterized in both versions:
+  the facet `bridge.restored` (S2) gives the declaration, with each rewritten declaration that it
+  certifies equal or corresponding keeping its old hash, the meaning hash of the key carried; it lists
+  exactly the `bridges` and the `characterizations` of `via`; and `relation` is the facet's. The
   declaration then differs from the version carried only at those declarations: with `defeq` the two
   versions are definitionally equal; with `eq`, they are the same text over equal values, and mean
   the same (congruence: everything built the same from equal objects is the same, as Lean's
@@ -169,7 +174,12 @@ A carry is **valid** when, in the S2 dataset of `via.repo` at `via.commit`, the 
   correspond one to one with the same data, and mean the same as long as they use the structure
   through its values (transport along the correspondence: a statement that compares the structure's
   type itself with another type, or casts along such an equation, could tell the two apart).
-  `up-to` carries count by default, like the others;
+  `up-to` carries count by default, like the others.
+
+  A characterization certifies its definition by the same argument as `eq`. Each version's theorem is
+  checked by the kernel there, and the two properties are the same text over equal values, so the old and
+  the new definition are the one object with one property. The entry of the facet names the dataset of
+  the earlier version (`from`), where the same property hash and the old meaning hash can be read again;
 * **a goal on the declaration** (`via.theorem`), for a record about a rewritten declaration itself:
   `via.theorem` is a node with no `sorry` and no axiom beyond `propext`, `Classical.choice` and
   `Quot.sound` (facet `axioms`), and it is a bridge (facet `annotation.bridge`) for a goal (facet

@@ -20,7 +20,8 @@ def lines(path: Path) -> list[str]:
 for ds, spec in (("fixture-a", "ltb-dataset/2"), ("fixture-b", "ltb-dataset/2"),
                  ("fixture-b-partial", "ltb-dataset/2"), ("fixture-b-closure", "ltb-dataset/2"),
                  ("fixture-bridges", "ltb-dataset/2"), ("fixture-restored", "ltb-dataset/2"),
-                 ("fixture-a2", "ltb-dataset/2"), ("fixture-restored-structure", "ltb-dataset/2")):
+                 ("fixture-a2", "ltb-dataset/2"), ("fixture-restored-structure", "ltb-dataset/2"),
+                 ("fixture-a3", "ltb-dataset/2"), ("fixture-characterized", "ltb-dataset/2")):
     meta = json.loads((V / ds / "meta.json").read_text())
     if meta.get("spec") != spec:
         errors.append(f"{ds}: spec")
@@ -44,8 +45,8 @@ for ds, spec in (("fixture-a", "ltb-dataset/2"), ("fixture-b", "ltb-dataset/2"),
             if decls[s]["scope"] != "project":
                 errors.append(f"{ds}: edge from upstream node {decls[s]['name']}")
                 break
-    if set(meta["hasher"]) != {"meaning", "local", "defaults", "content"}:
-        errors.append(f"{ds}: hasher is not {{meaning, local, defaults, content}}")
+    if set(meta["hasher"]) != {"meaning", "local", "defaults", "content", "property"}:
+        errors.append(f"{ds}: hasher is not {{meaning, local, defaults, content, property}}")
     # S2: at most one line per declaration; lines about nodes first, in node order, then the others
     # by name
     ids = {d["name"]: d["id"] for d in decls}
@@ -66,7 +67,7 @@ except ImportError:
 else:
     schema = lambda name: json.loads((root / "schemas" / name).read_text())
     for ds in ("fixture-a", "fixture-b", "fixture-b-partial", "fixture-b-closure", "fixture-bridges",
-               "fixture-restored", "fixture-a2", "fixture-restored-structure"):
+               "fixture-restored", "fixture-a2", "fixture-restored-structure", "fixture-a3", "fixture-characterized"):
         for e in jsonschema.Draft202012Validator(schema("dataset-meta.schema.json")).iter_errors(
                 json.loads((V / ds / "meta.json").read_text())):
             errors.append(f"{ds}/meta.json: {e.message}")
@@ -109,18 +110,30 @@ else:
     # Carries against the bridges datasets at C: by the bridge of a goal on the declaration
     # (fixture-bridges: one valid, one citing `double`'s bridge for `triple`), and restored
     # (fixture-restored: `double_triple` carried through `double`'s bridge, `eq`; and of
-    # test/fixture-structure, fixture-restored-structure: `dblTwice` through `Doubler`'s, `up-to`).
+    # test/fixture-structure, fixture-restored-structure: `dblTwice` through `Doubler`'s, `up-to`; of
+    # test/fixture-characterized: by characterizations, one with a bridge, and one whose rewritten
+    # definition is not characterized by the same property).
     bridges = Dataset.load(V / "fixture-bridges")
     restored = {"test/fixture": Dataset.load(V / "fixture-restored"),
-                "test/fixture-structure": Dataset.load(V / "fixture-restored-structure")}
+                "test/fixture-structure": Dataset.load(V / "fixture-restored-structure"),
+                "test/fixture-characterized": Dataset.load(V / "fixture-characterized")}
     expected = json.loads((V / "expected-carries.json").read_text())
     by_id = {r["id"]: r for r in records}
     for r in records:
         if r["kind"] == "carry":
-            ds = restored[r["via"]["repo"]] if "bridges" in r["via"] else bridges
+            ds = bridges if "theorem" in r["via"] else restored[r["via"]["repo"]]
             valid = not br.verify_carry(r, by_id[r["target"]]["subject"], ds)
             if expected[r["id"]] != {"target": r["target"], "valid": valid}:
                 errors.append(f"carry {r['id']}: expected {expected[r['id']]}, got valid={valid}")
+
+    # What certifies a characterized definition is in the dataset of the earlier version: the property
+    # hash, and the meaning hash the definition keeps.
+    was = {(row["of"], row["meaning"], row["property"])
+           for row in map(json.loads, lines(V / "fixture-a3" / "facets" / "characterization.property.jsonl"))}
+    for row in map(json.loads, lines(V / "fixture-characterized" / "facets" / "bridge.restored.jsonl")):
+        for c in row["characterizations"]:
+            if (c["of"], c["oldHash"], c["property"]) not in was:
+                errors.append(f"fixture-characterized: {c['theorem']} certifies nothing fixture-a3 characterizes")
 
 for e in errors:
     print(f"FAIL: {e}")
